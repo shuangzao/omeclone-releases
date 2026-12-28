@@ -1,0 +1,32 @@
+name: Publish APK release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release with APK asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          ls -lh omeclone-lynx-universal.apk
+          sha256sum omeclone-lynx-universal.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" omeclone-lynx-universal.apk --clobber
+          else
+            gh release create "$TAG" omeclone-lynx-universal.apk \
+              --title "OmeClone $TAG" \
+              --notes "OmeClone (Lynx) scaffold APK universal: armeabi-v7a + arm64-v8a + x86_64. Debug-signed scaffold build. SHA256: 5a0d92b336a535451e6c8a0ade8904c200403c77cf299d90a47c121b50c5dd82"
+          fi
